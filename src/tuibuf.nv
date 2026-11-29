@@ -101,13 +101,6 @@ pub struct TuiWrite
     // coordinates.
     var next_x: Int
 
-// The larger of two whole numbers.
-fn imax(a: Int, b: Int) -> Int
-    if a > b
-        a
-    else
-        b
-
 // The cells as a list nothing else holds.
 //
 // A store into a list element reaches every holder of that list, so a
@@ -183,7 +176,7 @@ pub fn blank_cell() -> TuiCell
 //     println("${c.width}")     // 1
 // ```
 pub fn cell_of(glyph: Int, style: sgr.SgrAttrs, w: widths.WrapWidth) -> TuiCell
-    TuiCell { glyph: glyph, width: imax(widths.char_width(w, glyph), 0), style: style }
+    TuiCell { glyph: glyph, width: math.max(widths.char_width(w, glyph), 0), style: style }
 
 // continuation_cell is the second half of a wide character.
 //
@@ -265,7 +258,7 @@ pub fn buffer_set_str(b: TuiBuffer, x: Int, y: Int, text: Str, style: sgr.SgrAtt
     var stopped = false
     for ch in codepoints(text)
         if stopped == false
-            let cw = imax(widths.char_width(w, ch), 0)
+            let cw = math.max(widths.char_width(w, ch), 0)
             if cw > 0
                 if col + cw > right
                     stopped = true

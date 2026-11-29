@@ -196,24 +196,6 @@ pub struct TuiScrollbar
     // reader the bar is a bar.
     var show_ends: Bool
 
-// The larger of two whole numbers.
-fn imax(a: Int, b: Int) -> Int
-    if a > b
-        a
-    else
-        b
-
-// The smaller of two whole numbers.
-fn imin(a: Int, b: Int) -> Int
-    if a < b
-        a
-    else
-        b
-
-// A whole number brought inside a range, low end first.
-fn iclamp(v: Int, low: Int, high: Int) -> Int
-    imin(imax(v, low), high)
-
 // The longest prefix of a string that fits in a column count.
 fn clip_to(text: Str, columns: Int, w: widths.WrapWidth) -> Str
     if columns <= 0
@@ -227,8 +209,8 @@ fn clip_to(text: Str, columns: Int, w: widths.WrapWidth) -> Str
 fn align_offset(a: TuiAlign, width: Int, used: Int) -> Int
     match a
         TuiAlignStart  => 0
-        TuiAlignMiddle => imax((width - used) / 2, 0)
-        TuiAlignEnd    => imax(width - used, 0)
+        TuiAlignMiddle => math.max((width - used) / 2, 0)
+        TuiAlignEnd    => math.max(width - used, 0)
 
 // A blank cell in a style, for a background.
 fn ground(style: sgr.SgrAttrs) -> tuibuf.TuiCell
@@ -337,8 +319,8 @@ pub fn render_block(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, b: TuiBlock,
         let bottom = edge_cost(b, b.sides.bottom)
         let left = edge_cost(b, b.sides.left)
         let right = edge_cost(b, b.sides.right)
-        let run_w = imax(area.width - left - right, 0)
-        let run_h = imax(area.height - top - bottom, 0)
+        let run_w = math.max(area.width - left - right, 0)
+        let run_h = math.max(area.height - top - bottom, 0)
         if top == 1
             out = tuibuf.buffer_fill(out, tuiarea.rect(area.x + left, area.y, run_w, 1),
                                      glyph_cell(border_glyph(b.border, TuiBorderTop),
@@ -421,7 +403,7 @@ pub fn render_paragraph(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, p: TuiPara
         let rows = paragraph_rows(p, area.width, w)
         var out = buf
         for r in 0..area.height
-            let i = imax(p.scroll_rows, 0) + r
+            let i = math.max(p.scroll_rows, 0) + r
             if i < list.len(rows)
                 let whole = list.nth(rows, i) ?? ""
                 let cut = if p.scroll_cols > 0
@@ -475,7 +457,7 @@ pub fn render_list(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, l: TuiListView,
         let blanks = str.repeat(" ", mark_w)
         var out = buf
         for r in 0..area.height
-            let i = imax(l.offset, 0) + r
+            let i = math.max(l.offset, 0) + r
             if i < list.len(l.items)
                 let chosen = match l.selected
                     Some(s) => s == i
@@ -512,7 +494,7 @@ pub fn list_offset_for(l: TuiListView, height: Int) -> Int
     if height <= 0
         l.offset
     else if s < l.offset
-        imax(s, 0)
+        math.max(s, 0)
     else if s >= l.offset + height
         s - height + 1
     else
@@ -528,7 +510,7 @@ pub fn list_item_at(l: TuiListView, area: tuiarea.TuiRect, y: Int) -> ?Int
     if y < area.y or y >= tuiarea.rect_bottom(area)
         None
     else
-        let i = imax(l.offset, 0) + y - area.y
+        let i = math.max(l.offset, 0) + y - area.y
         if i >= list.len(l.items)
             None
         else
@@ -561,7 +543,7 @@ pub fn table_row(var cells: [Str]) -> TuiRow
 pub fn table_columns(t: TuiTableView, area: tuiarea.TuiRect) -> [tuiarea.TuiRect]
     tuiarea.split(area, TuiLayoutSpec { direction: TuiHorizontal,
                                                 margin: tuiarea.no_margin(),
-                                                spacing: imax(t.column_spacing, 0),
+                                                spacing: math.max(t.column_spacing, 0),
                                                 constraints: list.clone(t.widths) })
 
 // render_table draws a table: the header, then the rows from the
@@ -584,7 +566,7 @@ pub fn render_table(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, t: TuiTableVie
         else
             0
         for r in first..area.height
-            let i = imax(t.offset, 0) + r - first
+            let i = math.max(t.offset, 0) + r - first
             if i < list.len(t.rows)
                 let row = list.nth(t.rows, i) ?? table_row([])
                 let chosen = match t.selected
@@ -601,7 +583,7 @@ pub fn render_table(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, t: TuiTableVie
 fn table_line(buf: tuibuf.TuiBuffer, cols: [tuiarea.TuiRect], cells: [Str], y: Int,
               style: sgr.SgrAttrs, w: widths.WrapWidth) -> tuibuf.TuiBuffer
     var out = buf
-    for c in 0..imin(list.len(cols), list.len(cells))
+    for c in 0..math.min(list.len(cols), list.len(cells))
         let col = list.nth(cols, c) ?? tuiarea.rect_empty()
         let text = clip_to(list.nth(cells, c) ?? "", col.width, w)
         out = tuibuf.buffer_set_str(out, col.x, y, text, style, w).buffer
@@ -619,7 +601,7 @@ pub fn default_gauge(ratio: Float) -> TuiGauge
 // widths, so an eighth of a cell is U+258F and seven eighths is
 // U+2589.
 fn eighth_glyph(eighths: Int) -> Int
-    0x2590 - iclamp(eighths, 1, 7)
+    0x2590 - int.clamp(eighths, 1, 7)
 
 // render_gauge draws a progress bar with its label centred over it.
 //
@@ -635,7 +617,7 @@ pub fn render_gauge(buf: tuibuf.TuiBuffer, area: tuiarea.TuiRect, g: TuiGauge,
     else
         let ratio = math.clamp(g.ratio, 0.0, 1.0)
         let eighths = float.to_int(ratio * int.to_float(area.width) * 8.0)
-        let whole = iclamp(eighths / 8, 0, area.width)
+        let whole = int.clamp(eighths / 8, 0, area.width)
         let part = eighths % 8
         var out = tuibuf.buffer_fill(buf, area, ground(g.style))
         if g.unicode_blocks and part > 0 and whole < area.width
@@ -667,7 +649,7 @@ pub fn default_tabs(var titles: [Str]) -> TuiTabs
 fn tab_start(t: TuiTabs, index: Int, w: widths.WrapWidth) -> Int
     let gap = widths.str_width(w, t.divider) + 2
     var at = 0
-    for i in 0..iclamp(index, 0, list.len(t.titles))
+    for i in 0..int.clamp(index, 0, list.len(t.titles))
         at = at + widths.str_width(w, list.nth(t.titles, i) ?? "") + gap
     at
 
@@ -727,7 +709,7 @@ fn track_len(s: TuiScrollbar, area: tuiarea.TuiRect) -> Int
         TuiHorizontal => area.width
         TuiVertical   => area.height
     if s.show_ends
-        imax(whole - 2, 0)
+        math.max(whole - 2, 0)
     else
         whole
 
@@ -738,7 +720,7 @@ fn thumb_len(s: TuiScrollbar, track: Int) -> Int
     else if s.content_len <= 0 or s.viewport_len >= s.content_len
         track
     else
-        iclamp(track * s.viewport_len / s.content_len, 1, track)
+        int.clamp(track * s.viewport_len / s.content_len, 1, track)
 
 // Where the thumb starts along the track.
 fn thumb_start(s: TuiScrollbar, track: Int, len: Int) -> Int
@@ -746,7 +728,7 @@ fn thumb_start(s: TuiScrollbar, track: Int, len: Int) -> Int
     if span <= 0 or track <= len
         0
     else
-        iclamp(iclamp(s.position, 0, span) * (track - len) / span, 0, track - len)
+        int.clamp(int.clamp(s.position, 0, span) * (track - len) / span, 0, track - len)
 
 // render_scrollbar draws a track and a thumb.
 //
@@ -859,11 +841,11 @@ pub fn scrollbar_position_at(s: TuiScrollbar, area: tuiarea.TuiRect, x: Int, y: 
             1
         else
             0
-        let span = imax(s.content_len - s.viewport_len, 0)
+        let span = math.max(s.content_len - s.viewport_len, 0)
         if track <= 1
             Some(0)
         else
-            Some(iclamp(iclamp(along - lead, 0, track - 1) * span / (track - 1), 0, span))
+            Some(int.clamp(int.clamp(along - lead, 0, track - 1) * span / (track - 1), 0, span))
 
 // border_glyph is one of a border's characters — the eight of them, by
 // position.

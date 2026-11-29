@@ -89,39 +89,6 @@ pub struct TuiLayoutSpec
     var spacing: Int
     var constraints: [TuiConstraint]
 
-// The larger of two whole numbers.
-fn imax(a: Int, b: Int) -> Int
-    if a > b
-        a
-    else
-        b
-
-// The smaller of two whole numbers.
-fn imin(a: Int, b: Int) -> Int
-    if a < b
-        a
-    else
-        b
-
-// A whole number brought inside a range, low end first.
-fn iclamp(v: Int, low: Int, high: Int) -> Int
-    imin(imax(v, low), high)
-
-// The greatest common divisor of two non-negative whole numbers.
-//
-// The accumulator in `split` adds one fraction per ratio constraint,
-// and the denominators multiply.  Reducing each sum keeps the pair
-// small enough that the product with the axis length stays well inside
-// a machine word.
-fn gcd(a: Int, b: Int) -> Int
-    var x = imax(a, 0)
-    var y = imax(b, 0)
-    while y != 0
-        let t = x % y
-        x = y
-        y = t
-    imax(x, 1)
-
 // rect is a rectangle from its four numbers.
 //
 // A negative width or height is clamped to zero, so that every
@@ -136,7 +103,7 @@ fn gcd(a: Int, b: Int) -> Int
 //     println("${r.width}")     // 10
 // ```
 pub fn rect(x: Int, y: Int, width: Int, height: Int) -> TuiRect
-    TuiRect { x: x, y: y, width: imax(width, 0), height: imax(height, 0) }
+    TuiRect { x: x, y: y, width: math.max(width, 0), height: math.max(height, 0) }
 
 // rect_empty is the zero rectangle at the origin.
 //
@@ -182,10 +149,10 @@ pub fn rect_intersects(a: TuiRect, b: TuiRect) -> Bool
 // `tuiwidget` is written to clip through this rather than to trust its
 // own arithmetic.
 pub fn rect_intersection(a: TuiRect, b: TuiRect) -> TuiRect
-    let x = imax(a.x, b.x)
-    let y = imax(a.y, b.y)
-    let right = imin(rect_right(a), rect_right(b))
-    let bottom = imin(rect_bottom(a), rect_bottom(b))
+    let x = math.max(a.x, b.x)
+    let y = math.max(a.y, b.y)
+    let right = math.min(rect_right(a), rect_right(b))
+    let bottom = math.min(rect_bottom(a), rect_bottom(b))
     if right <= x or bottom <= y
         rect_empty()
     else
@@ -203,10 +170,10 @@ pub fn rect_union(a: TuiRect, b: TuiRect) -> TuiRect
     else if rect_is_empty(b)
         a
     else
-        let x = imin(a.x, b.x)
-        let y = imin(a.y, b.y)
-        let right = imax(rect_right(a), rect_right(b))
-        let bottom = imax(rect_bottom(a), rect_bottom(b))
+        let x = math.min(a.x, b.x)
+        let y = math.min(a.y, b.y)
+        let right = math.max(rect_right(a), rect_right(b))
+        let bottom = math.max(rect_bottom(a), rect_bottom(b))
         TuiRect { x: x, y: y, width: right - x, height: bottom - y }
 
 // rect_inner is a rectangle with a margin taken off every side.
@@ -215,8 +182,8 @@ pub fn rect_union(a: TuiRect, b: TuiRect) -> TuiRect
 // the rectangle produces nothing to draw in instead of a rectangle
 // that wraps around.
 pub fn rect_inner(r: TuiRect, m: TuiMargin) -> TuiRect
-    let h = imax(m.horizontal, 0)
-    let v = imax(m.vertical, 0)
+    let h = math.max(m.horizontal, 0)
+    let v = math.max(m.vertical, 0)
     let width = r.width - 2 * h
     let height = r.height - 2 * v
     if width <= 0 or height <= 0
@@ -231,13 +198,13 @@ pub fn rect_inner(r: TuiRect, m: TuiMargin) -> TuiRect
 // it.  The size is reduced first, so the result is inside the bounds
 // even when it started larger than them.
 pub fn rect_clamp(r: TuiRect, bounds: TuiRect) -> TuiRect
-    let width = imin(r.width, bounds.width)
-    let height = imin(r.height, bounds.height)
+    let width = math.min(r.width, bounds.width)
+    let height = math.min(r.height, bounds.height)
     if width <= 0 or height <= 0
         rect_empty()
     else
-        let x = iclamp(r.x, bounds.x, rect_right(bounds) - width)
-        let y = iclamp(r.y, bounds.y, rect_bottom(bounds) - height)
+        let x = int.clamp(r.x, bounds.x, rect_right(bounds) - width)
+        let y = int.clamp(r.y, bounds.y, rect_bottom(bounds) - height)
         TuiRect { x: x, y: y, width: width, height: height }
 
 // centred is a rectangle of the given size, centred inside another.
@@ -255,8 +222,8 @@ pub fn rect_clamp(r: TuiRect, bounds: TuiRect) -> TuiRect
 //     println("${c.x}")     // 2
 // ```
 pub fn centred(width: Int, height: Int, bounds: TuiRect) -> TuiRect
-    let w = iclamp(width, 0, bounds.width)
-    let h = iclamp(height, 0, bounds.height)
+    let w = int.clamp(width, 0, bounds.width)
+    let h = int.clamp(height, 0, bounds.height)
     if w <= 0 or h <= 0
         rect_empty()
     else
@@ -287,13 +254,13 @@ fn axis_len(direction: TuiDirection, r: TuiRect) -> Int
 // The margin a spec takes off each end of its own axis.
 fn axis_margin(direction: TuiDirection, m: TuiMargin) -> Int
     match direction
-        TuiHorizontal => imax(m.horizontal, 0)
-        TuiVertical   => imax(m.vertical, 0)
+        TuiHorizontal => math.max(m.horizontal, 0)
+        TuiVertical   => math.max(m.vertical, 0)
 
 // A fill's weight, with a negative one read as zero.
 fn fill_weight(c: TuiConstraint) -> Int
     match c
-        TuiFill(w) => imax(w, 0)
+        TuiFill(w) => math.max(w, 0)
         _          => 0
 
 // Whether a piece takes more than it asked for when cells are left.
@@ -349,8 +316,8 @@ pub fn split(area: TuiRect, spec: TuiLayoutSpec) -> [TuiRect]
         []
     else
         let inner = rect_inner(area, spec.margin)
-        let spacing = imax(spec.spacing, 0)
-        let along = imax(axis_len(spec.direction, inner) - spacing * (n - 1), 0)
+        let spacing = math.max(spec.spacing, 0)
+        let along = math.max(axis_len(spec.direction, inner) - spacing * (n - 1), 0)
         let sizes = solve(spec.constraints, along)
         place(spec.direction, inner, sizes, spacing)
 
@@ -373,22 +340,25 @@ fn solve(constraints: [TuiConstraint], along: Int) -> [Int]
         // A constraint whose size depends on what is left answers -1
         // and is satisfied by the pass that suits it.
         let want = match c
-            TuiFixed(cells)    => imax(cells, 0)
-            TuiPercentage(p)   => along * iclamp(p, 0, 100) / 100
+            TuiFixed(cells)    => math.max(cells, 0)
+            TuiPercentage(p)   => along * int.clamp(p, 0, 100) / 100
             TuiRatio(num, den) =>
                 if den <= 0 or num <= 0
                     0
                 else
-                    let next_n = acc_n * den + imin(num, den) * acc_d
+                    let next_n = acc_n * den + math.min(num, den) * acc_d
                     let next_d = acc_d * den
-                    let g = gcd(next_n, next_d)
+                    // Reducing each sum keeps the pair small enough that
+                    // the product with the axis length stays well inside
+                    // a machine word.
+                    let g = int.gcd(next_n, next_d)
                     let taken = along * next_n / next_d - along * acc_n / acc_d
                     acc_n = next_n / g
                     acc_d = next_d / g
-                    imax(taken, 0)
+                    math.max(taken, 0)
             _                  => 0 - 1
         if want >= 0
-            let take = imin(want, left)
+            let take = math.min(want, left)
             sizes[i] = take
             left = left - take
 
@@ -397,11 +367,11 @@ fn solve(constraints: [TuiConstraint], along: Int) -> [Int]
     for i in 0..n
         let c = list.get(constraints, i, TuiFill(0))
         let want = match c
-            TuiMinimum(cells) => imax(cells, 0)
-            TuiMaximum(cells) => imax(cells, 0)
+            TuiMinimum(cells) => math.max(cells, 0)
+            TuiMaximum(cells) => math.max(cells, 0)
             _                 => 0 - 1
         if want >= 0
-            let take = imin(want, left)
+            let take = math.min(want, left)
             sizes[i] = take
             left = left - take
 
@@ -454,7 +424,7 @@ fn place(direction: TuiDirection, inner: TuiRect, sizes: [Int], spacing: Int) ->
 // The one-line case, for a caller that wants a header off the top and
 // does not want to build a constraint list to say so.
 pub fn split_at(area: TuiRect, direction: TuiDirection, offset: Int) -> [TuiRect]
-    split(area, layout(direction, [TuiFixed(imax(offset, 0)), TuiFill(1)]))
+    split(area, layout(direction, [TuiFixed(math.max(offset, 0)), TuiFill(1)]))
 
 // constraint_min is the fewest cells a constraint can be satisfied
 // with.
@@ -466,8 +436,8 @@ pub fn split_at(area: TuiRect, direction: TuiDirection, offset: Int) -> [TuiRect
 // anything.
 pub fn constraint_min(c: TuiConstraint) -> Int
     match c
-        TuiFixed(cells)   => imax(cells, 0)
-        TuiMinimum(cells) => imax(cells, 0)
+        TuiFixed(cells)   => math.max(cells, 0)
+        TuiMinimum(cells) => math.max(cells, 0)
         TuiPercentage(_)  => 0
         TuiRatio(_, _)    => 0
         TuiMaximum(_)     => 0
@@ -481,7 +451,7 @@ pub fn spec_min(spec: TuiLayoutSpec) -> Int
     for c in spec.constraints
         total = total + constraint_min(c)
     let gaps = if n > 1
-        imax(spec.spacing, 0) * (n - 1)
+        math.max(spec.spacing, 0) * (n - 1)
     else
         0
     total + gaps + 2 * axis_margin(spec.direction, spec.margin)
